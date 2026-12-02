@@ -70,6 +70,70 @@ window.onBusy = function (value) {
   $('bili-start').disabled = value;
 };
 
+const INDEX_TOTAL = 20;
+
+function parseRangeText(text, total) {
+  let raw = (text || '').trim().toLowerCase();
+  if (!raw || raw === 'all' || raw === '全部') return [];
+  raw = raw.replace(/[，、；;]/g, ',').replace(/[－—–～~]/g, '-').replace(/[第张]/g, '');
+  const result = [];
+  raw.split(',').forEach(part => {
+    part = part.trim();
+    if (!part) return;
+    if (part.includes('-')) {
+      const sides = part.split('-');
+      let start = parseInt(sides[0], 10);
+      let end = parseInt(sides[1], 10);
+      if (isNaN(start) || isNaN(end)) return;
+      if (start > end) { const swap = start; start = end; end = swap; }
+      for (let n = Math.max(1, start); n <= Math.min(total, end); n++) {
+        if (!result.includes(n)) result.push(n);
+      }
+    } else {
+      const n = parseInt(part, 10);
+      if (!isNaN(n) && n >= 1 && n <= total && !result.includes(n)) result.push(n);
+    }
+  });
+  return result.sort((a, b) => a - b);
+}
+
+function currentPicked() {
+  return parseRangeText($('xhs-range').value, INDEX_TOTAL);
+}
+
+function syncIndexCells() {
+  const picked = currentPicked();
+  $('xhs-index-grid').querySelectorAll('.index-cell').forEach(cell => {
+    cell.classList.toggle('on', picked.includes(Number(cell.dataset.index)));
+  });
+}
+
+function toggleIndexCell(index) {
+  const picked = currentPicked();
+  const at = picked.indexOf(index);
+  if (at >= 0) picked.splice(at, 1);
+  else picked.push(index);
+  picked.sort((a, b) => a - b);
+  $('xhs-range').value = picked.join(',');
+  syncIndexCells();
+}
+
+function buildIndexCells() {
+  const grid = $('xhs-index-grid');
+  grid.innerHTML = '';
+  for (let i = 1; i <= INDEX_TOTAL; i++) {
+    const cell = document.createElement('button');
+    cell.type = 'button';
+    cell.className = 'index-cell';
+    cell.textContent = String(i);
+    cell.dataset.index = String(i);
+    cell.title = '第 ' + i + ' 张';
+    cell.addEventListener('click', () => toggleIndexCell(i));
+    grid.appendChild(cell);
+  }
+  syncIndexCells();
+}
+
 function selectedIndices() {
   return Array.from($('preview-grid').querySelectorAll('.preview-check:checked')).map(el => Number(el.value));
 }
@@ -152,6 +216,7 @@ function downloadSelected() {
     return;
   }
   $('xhs-range').value = indices.join(',');
+  syncIndexCells();
   closePreview();
   startXhs();
 }
@@ -180,6 +245,8 @@ style.textContent = '@keyframes ripple{to{width:220px;height:220px;opacity:0}}';
 document.head.appendChild(style);
 
 document.addEventListener('DOMContentLoaded', function () {
+  buildIndexCells();
+  $('xhs-range').addEventListener('input', syncIndexCells);
   document.querySelectorAll('.nav-item').forEach(button => {
     button.addEventListener('click', () => switchPage(button.dataset.page));
   });
