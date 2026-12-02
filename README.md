@@ -29,7 +29,7 @@ kkm-downloader/
 
 ### 直接运行
 
-从 Releases 页面下载单文件 exe，双击运行。首次使用需在「设置」页填写对应平台的 Cookie。
+从 [Releases 页面](https://github.com/kkmlimingfeng/kkm-img-video-downloader/releases) 下载 Windows 单文件 exe（`kkm-downloader.exe`），双击运行，无需安装 Python 或任何依赖。首次使用需在「设置」页填写对应平台的 Cookie。
 
 ### 从源码运行
 
