@@ -1,6 +1,7 @@
 import json
 import random
 import sys
+import webbrowser
 import threading
 import time
 from pathlib import Path
@@ -56,6 +57,9 @@ class Api:
 
     def open_logs(self):
         return download_log.open_dir()
+
+    def open_url(self, url):
+        webbrowser.open(url)
 
     def busy(self):
         if _WINDOW:

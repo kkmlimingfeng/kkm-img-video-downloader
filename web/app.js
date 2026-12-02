@@ -12,6 +12,15 @@ const pages = {
 function $(id) { return document.getElementById(id); }
 function api() { return window.pywebview.api; }
 
+function openExternal(url, event) {
+  if (event) event.preventDefault();
+  if (window.pywebview && window.pywebview.api && window.pywebview.api.open_url) {
+    window.pywebview.api.open_url(url);
+  } else {
+    window.open(url, '_blank');
+  }
+}
+
 function switchPage(name) {
   const info = pages[name];
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));

@@ -192,6 +192,8 @@ body {
 .modal-foot .btn { padding: 8px 16px; }
 .about h2 { font-size: 18px; margin-bottom: 14px; color: #111827; }
 .about p { color: #4b5563; line-height: 1.9; font-size: 13px; }
+.about a { color: #2563eb; text-decoration: none; }
+.about a:hover { text-decoration: underline; }
 .progress {
   position: fixed; top: 0; left: 0; right: 0; height: 3px;
   overflow: hidden; opacity: 0; transition: opacity .2s;
