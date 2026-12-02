@@ -118,6 +118,13 @@ function toggleIndexCell(index) {
   syncIndexCells();
 }
 
+function applyIndexHover(active) {
+  $('xhs-index-grid').querySelectorAll('.index-cell').forEach((cell, i) => {
+    cell.classList.toggle('hover-focus', i === active);
+    cell.classList.toggle('hover-near', active >= 0 && Math.abs(i - active) === 1);
+  });
+}
+
 function buildIndexCells() {
   const grid = $('xhs-index-grid');
   grid.innerHTML = '';
@@ -129,6 +136,8 @@ function buildIndexCells() {
     cell.dataset.index = String(i);
     cell.title = '第 ' + i + ' 张';
     cell.addEventListener('click', () => toggleIndexCell(i));
+    cell.addEventListener('mouseenter', () => applyIndexHover(i));
+    cell.addEventListener('mouseleave', () => applyIndexHover(-1));
     grid.appendChild(cell);
   }
   syncIndexCells();
