@@ -173,9 +173,17 @@ class Api:
                         self.emit(f"【{title}】{pick['label']}")
                         report = lambda pct, detail: self.progress('xhs', pct, detail)
                         if images_only or not pick.get('url'):
+                            image_count = len(note.get('imageList') or [])
+                            if image_range and image_count and image_range.lower() not in ('all', '全部'):
+                                over = sorted({n for n in core.parse_image_range(image_range, 1000) if n > image_count})
+                                if over:
+                                    self.emit(f'提示：序号 {", ".join(map(str, over))} 超出该笔记的 {image_count} 张，已自动忽略')
                             if image_range:
                                 self.emit(f'图片范围：{image_range}')
                             done = core.download_images(note, out, report, image_range)
+                            if image_range and not done:
+                                self.emit(f'错误：图片范围「{image_range}」没有匹配到有效图片，该笔记共 {image_count} 张')
+                                download_log.record('小红书', title, '', '', '失败', f'图片范围无匹配：{image_range}')
                             for num in done:
                                 name = f"{core.safe_name(title)}_{note.get('noteId', '')}_{num:02d}.jpg"
                                 target = out / name

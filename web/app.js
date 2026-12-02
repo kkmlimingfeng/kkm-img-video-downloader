@@ -1,6 +1,7 @@
 let activeLog = null;
 let busy = false;
 let previewData = null;
+let previewUrl = '';
 
 const pages = {
   xhs: { title: '小红书下载', sub: '高清视频与原图，自动挑选最高画质', log: 'xhs-log' },
@@ -118,6 +119,21 @@ function toggleIndexCell(index) {
   syncIndexCells();
 }
 
+function updateRangeHint() {
+  const hint = $('range-hint');
+  const count = previewData && previewData.count;
+  const firstUrl = $('xhs-urls').value.split('\n').map(line => line.trim()).filter(Boolean)[0] || '';
+  if (!count || firstUrl !== previewUrl) {
+    hint.textContent = '';
+    return;
+  }
+  const numbers = parseRangeText($('xhs-range').value, 1000);
+  const over = Array.from(new Set(numbers.filter(n => n > count)));
+  hint.textContent = over.length
+    ? `序号 ${over.join('、')} 超出该笔记的 ${count} 张，下载时会自动忽略`
+    : '';
+}
+
 function applyIndexHover(active) {
   $('xhs-index-grid').querySelectorAll('.index-cell').forEach((cell, i) => {
     cell.classList.toggle('hover-focus', i === active);
@@ -186,6 +202,7 @@ function renderPreview(data) {
   $('preview-title').textContent = data.title;
   $('preview-sub').textContent = '共 ' + data.count + ' 张，勾选需要下载的图片';
   updatePreviewCount();
+  updateRangeHint();
 }
 
 function closePreview() {
@@ -208,6 +225,7 @@ async function openPreview() {
       return;
     }
     previewData = result;
+    previewUrl = lines[0];
     renderPreview(result);
     $('preview-modal').classList.add('show');
   } catch (error) {
@@ -255,7 +273,7 @@ document.head.appendChild(style);
 
 document.addEventListener('DOMContentLoaded', function () {
   buildIndexCells();
-  $('xhs-range').addEventListener('input', syncIndexCells);
+  $('xhs-range').addEventListener('input', () => { syncIndexCells(); updateRangeHint(); });
   document.querySelectorAll('.nav-item').forEach(button => {
     button.addEventListener('click', () => switchPage(button.dataset.page));
   });
