@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>kkm图片视频下载器</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+          <div class="brand-mark">K</div>
+        <div>
+          <div class="brand-name">kkm图片视频下载器</div>
+          <div class="brand-sub">kkm-downloader</div>
+        </div>
+      </div>
+      <nav class="nav">
+        <button class="nav-item active" data-page="xhs"><span class="dot"></span>小红书</button>
+        <button class="nav-item" data-page="bili"><span class="dot"></span>B 站</button>
+        <button class="nav-item" data-page="settings"><span class="dot"></span>设置</button>
+        <button class="nav-item" data-page="about"><span class="dot"></span>关于</button>
+      </nav>
+      <div class="sidebar-foot">v2.1 · kkm-downloader</div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h1 id="page-title">小红书下载</h1>
+          <p id="page-sub">高清视频与原图，自动挑选最高画质</p>
+        </div>
+        <div class="status" id="status"><span class="status-dot"></span>就绪</div>
+      </header>
+
+      <div class="pages">
+      <section class="page active" id="page-xhs">
+        <div class="card">
+          <label class="field-label">笔记链接（每行一个）</label>
+          <textarea id="xhs-urls" class="input urls" placeholder="https://www.xiaohongshu.com/explore/..."></textarea>
+          <label class="field-label">保存到</label>
+          <div class="row">
+            <input id="xhs-dir" class="input" value="">
+            <button class="btn btn-ghost pick" data-target="xhs-dir">浏览</button>
+          </div>
+          <div class="row options">
+            <label class="check"><input type="checkbox" id="xhs-images"> 只下载图文原图</label>
+            <span class="spacer"></span>
+            <span class="muted">重试次数</span>
+            <input id="xhs-attempts" class="input tiny" type="number" value="15" min="1" max="60">
+          </div>
+          <div class="row options">
+            <span class="muted">图片范围</span>
+            <input id="xhs-range" class="input range" placeholder="留空下载全部，如 1,3,5-8">
+            <button class="btn btn-ghost" id="xhs-preview">预览选图</button>
+            <span class="muted">仅对多图笔记生效</span>
+          </div>
+          <div class="row actions">
+            <button class="btn primary" id="xhs-start">开始下载</button>
+            <span class="muted">Cookie 过期时到「设置」更新</span>
+          </div>
+          <div class="dl-progress" id="xhs-progress">
+            <div class="dl-progress-head"><span class="dl-progress-name">下载进度</span><span class="dl-progress-percent">就绪</span></div>
+            <div class="dl-track"><span class="dl-fill" id="xhs-fill"></span></div>
+            <div class="dl-detail" id="xhs-detail">等待任务…</div>
+          </div>
+          <div class="log" id="xhs-log"></div>
+        </div>
+      </section>
+
+      <section class="page" id="page-bili">
+        <div class="card">
+          <label class="field-label">视频链接（每行一个）</label>
+          <textarea id="bili-urls" class="input urls" placeholder="https://www.bilibili.com/video/..."></textarea>
+          <label class="field-label">保存到</label>
+          <div class="row">
+            <input id="bili-dir" class="input" value="">
+            <button class="btn btn-ghost pick" data-target="bili-dir">浏览</button>
+          </div>
+          <div class="row options">
+            <span class="muted">画质偏好</span>
+            <select id="bili-quality" class="input select">
+              <option value="0">最高画质（4K / 60帧，需大会员）</option>
+              <option value="1">1080P60（需大会员）</option>
+              <option value="2">1080P（登录即可）</option>
+            </select>
+          </div>
+          <div class="row actions">
+            <button class="btn primary" id="bili-start">开始下载</button>
+            <span class="muted" id="bili-hint">4K/60帧需大会员 Cookie，到「设置」填写</span>
+          </div>
+          <div class="dl-progress" id="bili-progress">
+            <div class="dl-progress-head"><span class="dl-progress-name">下载进度</span><span class="dl-progress-percent">就绪</span></div>
+            <div class="dl-track"><span class="dl-fill" id="bili-fill"></span></div>
+            <div class="dl-detail" id="bili-detail">等待任务…</div>
+          </div>
+          <div class="log" id="bili-log"></div>
+        </div>
+      </section>
+
+      <section class="page" id="page-settings">
+        <div class="card">
+          <label class="field-label">小红书 Cookie</label>
+          <div class="cookie-status" id="cookie-status">读取中…</div>
+          <label class="field-label">粘贴浏览器里的整行 Cookie</label>
+          <textarea id="cookie-input" class="input urls small" placeholder="abRequestId=...; web_session=..."></textarea>
+          <div class="row actions">
+            <button class="btn primary" id="cookie-save">保存 Cookie</button>
+            <span class="muted" id="cookie-msg"></span>
+          </div>
+          <div class="notice">程序已内置限速保护（请求间隔、单线程、风控退避）。Cookie 含个人登录态，只保存在本机，请勿外传。</div>
+        </div>
+        <div class="card">
+          <label class="field-label">B 站 Cookie（4K / 60帧需大会员）</label>
+          <div class="cookie-status" id="bili-cookie-status">读取中…</div>
+          <label class="field-label">粘贴浏览器里的整行 Cookie</label>
+          <textarea id="bili-cookie-input" class="input urls small" placeholder="SESSDATA=...; bili_jct=...; DedeUserID=..."></textarea>
+          <div class="row actions">
+            <button class="btn primary" id="bili-cookie-save">保存 Cookie</button>
+            <span class="muted" id="bili-cookie-msg"></span>
+          </div>
+          <div class="notice">只需 SESSDATA 等登录字段即可；不填则只能下载 1080P 及以下。</div>
+        </div>
+        <div class="card">
+          <label class="field-label">下载日志</label>
+          <div class="notice">每次下载的文件都记录在 logs 文件夹里，按当天日期命名，例如 2026-12-01.log。</div>
+          <div class="row actions">
+            <button class="btn btn-ghost" id="open-logs">打开日志文件夹</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="page-about">
+        <div class="card about">
+          <h2>kkm图片视频下载器 v2.1</h2>
+          <p>小红书：解析页面里的 __INITIAL_STATE__，自动挑选最高画质视频或原图。</p>
+          <p>B 站：通过 yt-dlp 解析，音视频分离后自动合并为 MP4；4K / 1080P60 / HDR 需大会员 Cookie。</p>
+          <p>下载时实时显示字节级进度条，完成后自动写入 logs/日期.log，记录时间、平台、标题、文件与大小。</p>
+          <p>两个平台共用同一套界面和任务框架，下载逻辑各自独立，后续可以继续加平台。</p>
+          <p>界面是 HTML + CSS + JS，桌面端用 WebView2 承载，同一套前端也能直接做成网页。</p>
+        </div>
+      </section>
+      </div>
+    </main>
+  </div>
+  <div class="modal" id="preview-modal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div>
+          <h3 id="preview-title">预览选图</h3>
+          <p class="muted" id="preview-sub"></p>
+        </div>
+        <button class="modal-close" id="preview-close" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-tools">
+        <button class="btn btn-ghost" id="preview-all">全选</button>
+        <button class="btn btn-ghost" id="preview-none">清空</button>
+        <span class="spacer"></span>
+        <span class="muted" id="preview-count">已选 0 张</span>
+      </div>
+      <div class="preview-grid" id="preview-grid"></div>
+      <div class="modal-foot">
+        <span class="muted" id="preview-tip">缩略图仅用于预览，下载的是原图</span>
+        <button class="btn btn-ghost" id="preview-cancel">取消</button>
+        <button class="btn primary" id="preview-download">下载选中</button>
+      </div>
+    </div>
+  </div>
+  <div class="progress" id="progress"><span></span></div>
+  <script src="app.js"></script>
+</body>
+</html>
