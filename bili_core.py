@@ -65,9 +65,9 @@ def human(size):
 
 def download(urls, out_dir, quality, emit, cookie='', progress=None):
     formats = [
-        'bestvideo+bestaudio/best',
-        'bestvideo[height<=1080][fps>=60]+bestaudio/bestvideo[height<=1080]+bestaudio/best[height<=1080]/best',
-        'bestvideo[height<=1080]+bestaudio/best[height<=1080]/best',
+        'bestvideo[vcodec^=avc1]+bestaudio[acodec^=mp4a]/bestvideo+bestaudio/best',
+        'bestvideo[height<=1920][fps>=60][vcodec^=avc1]+bestaudio[acodec^=mp4a]/bestvideo[height<=1920][fps>=60]+bestaudio/bestvideo[height<=1920]+bestaudio/best[height<=1920]/best',
+        'bestvideo[height<=1920][vcodec^=avc1]+bestaudio[acodec^=mp4a]/bestvideo[height<=1920]+bestaudio/best[height<=1920]/best',
     ]
     options = {
         'outtmpl': str(out_dir / '%(title)s [%(id)s].%(ext)s'),
@@ -79,6 +79,7 @@ def download(urls, out_dir, quality, emit, cookie='', progress=None):
         'sleep_requests': 1.0,
         'sleep_between_fragments': 1.0,
         'merge_output_format': 'mp4',
+        'postprocessor_args': {'ffmpeg': ['-movflags', '+faststart']},
         'logger': EmitLogger(emit),
         'quiet': False,
         'no_warnings': False,
@@ -96,6 +97,7 @@ def download(urls, out_dir, quality, emit, cookie='', progress=None):
         options['progress_hooks'] = [hook]
     if FFMPEG.exists():
         options['ffmpeg_location'] = str(FFMPEG)
+    emit('优先选择 H.264 视频 + AAC 音频，兼容苹果设备')
     if cookie and cookie.strip():
         cookie_file = out_dir / '.bili_cookies.txt'
         write_cookie_file(cookie, cookie_file)
