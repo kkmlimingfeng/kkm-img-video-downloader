@@ -57,12 +57,12 @@ def parse_note(url, cookie):
     return entry.get('note')
 
 
-def pick_video(note):
+def pick_video(note, max_width=None):
     video = note.get('video')
     if not video:
         return {'url': None, 'width': 0, 'height': 0, 'size': None, 'label': '图文笔记'}
     origin_key = (video.get('consumer') or {}).get('originVideoKey')
-    if origin_key:
+    if origin_key and max_width is None:
         return {
             'url': f'https://sns-video-bd.xhscdn.com/{origin_key}',
             'width': 9999,
@@ -86,6 +86,9 @@ def pick_video(note):
     if not candidates:
         return None
     candidates.sort(key=lambda c: (c['width'], c['size'] or 0))
+    if max_width:
+        limited = [c for c in candidates if c['width'] <= max_width]
+        return limited[-1] if limited else candidates[0]
     return candidates[-1]
 
 
@@ -101,32 +104,30 @@ def target_width(note):
     return min(2160, source_width or 2160)
 
 
-def is_top_quality(note, pick):
+def is_top_quality(note, pick, max_width=None):
     if not pick or not pick.get('url'):
         return False
     if pick['width'] == 0:
         return True
-    return pick['width'] >= target_width(note) * 0.95
+    want = min(max_width, target_width(note)) if max_width else target_width(note)
+    return pick['width'] >= want * 0.95
 
 
-def best_video(url, cookie, attempts, delay):
+def best_video(url, cookie, attempts, delay, max_width=None):
     last_error = None
     blocked = False
-    best_seen = None
     for attempt in range(1, attempts + 1):
         try:
             note = parse_note(url, cookie)
             if not note:
                 raise RuntimeError('作品不存在或需要重新复制分享链接')
-            pick = pick_video(note)
+            pick = pick_video(note, max_width)
             if pick and pick.get('url'):
-                if best_seen is None or (pick['width'], pick['size'] or 0) > (best_seen['width'], best_seen['size'] or 0):
-                    best_seen = pick
-                if is_top_quality(note, pick):
+                if is_top_quality(note, pick, max_width):
                     return note, pick, attempt
                 if attempt >= max(3, attempts // 2):
                     fallback = dict(pick)
-                    fallback['label'] = f"{pick['label']}（当前最高可用档，源画质未返回）"
+                    fallback['label'] = f"{pick['label']}（当前最高可用档，目标画质未返回）"
                     fallback['fallback'] = True
                     return note, fallback, attempt
         except Exception as error:
@@ -288,6 +289,7 @@ def main():
     parser.add_argument('--attempts', type=int, default=15, help='最高画质重试次数')
     parser.add_argument('--images', action='store_true', help='下载图文笔记的原图')
     parser.add_argument('--range', default='', help='图片序号，如 1,3,5-8；留空下载全部')
+    parser.add_argument('--quality', type=int, choices=(0, 1080, 720), default=0, help='视频宽度上限：0 最高，1080，720')
     args = parser.parse_args()
 
     if not args.urls:
@@ -300,7 +302,7 @@ def main():
 
     for url in args.urls:
         try:
-            note, pick, attempt = best_video(url, cookie, args.attempts, 0.7)
+            note, pick, attempt = best_video(url, cookie, args.attempts, 0.7, args.quality or None)
             print(f"{note.get('title') or note.get('noteId')}：{pick['label']}（第 {attempt} 次命中）")
             if not args.images and pick.get('url'):
                 name = safe_name(note.get('title') or note.get('noteId') or 'xhs')

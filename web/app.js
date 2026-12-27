@@ -251,7 +251,7 @@ function downloadSelected() {
 async function startXhs() {
   const result = await api().start_xhs(
     $('xhs-urls').value, $('xhs-dir').value, $('xhs-attempts').value,
-    $('xhs-images').checked, $('xhs-range').value
+    $('xhs-images').checked, $('xhs-range').value, $('xhs-quality').value
   );
   if (result !== 'ok') { appendLog(result); window.onBusy(false); }
 }

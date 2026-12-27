@@ -19,6 +19,8 @@ WEB_DIR = Path(getattr(sys, '_MEIPASS', BASE)) / 'web'
 INDEX = WEB_DIR / 'index.html'
 _WINDOW = None
 _PREVIEW_CACHE = {}
+XHS_QUALITY = {'0': None, '1': 1080, '2': 720}
+XHS_QUALITY_LABEL = {'0': '最高画质', '1': '1080P', '2': '720P'}
 
 
 class EmitWriter:
@@ -128,7 +130,7 @@ class Api:
             pass
         return current or str(BASE)
 
-    def start_xhs(self, urls_text, out_dir, attempts, images_only, image_range=''):
+    def start_xhs(self, urls_text, out_dir, attempts, images_only, image_range='', quality='0'):
         if self.running:
             return '有任务正在运行'
         urls = [line.strip() for line in (urls_text or '').splitlines() if line.strip()]
@@ -140,6 +142,8 @@ class Api:
         attempts = int(attempts or 15)
         images_only = bool(images_only)
         image_range = (image_range or '').strip()
+        quality = str(quality or '0')
+        max_width = XHS_QUALITY.get(quality)
         cookie = COOKIE_FILE.read_text(encoding='utf-8').strip()
         self.running = True
         self.busy()
@@ -161,13 +165,13 @@ class Api:
                         note = None
                         if cached and time.time() - cached[0] < 300:
                             cached_pick = core.pick_video(cached[1])
-                            if not cached_pick or not cached_pick.get('url') or core.is_top_quality(cached[1], cached_pick):
+                            if not cached_pick or not cached_pick.get('url') or core.is_top_quality(cached[1], cached_pick, max_width):
                                 note = cached[1]
                         if note is not None:
-                            pick = core.pick_video(note) or {'url': None, 'width': 0, 'height': 0, 'label': '图文笔记'}
+                            pick = core.pick_video(note, max_width) or {'url': None, 'width': 0, 'height': 0, 'label': '图文笔记'}
                             self.emit('复用预览结果，不重复请求页面')
                         else:
-                            note, pick, attempt = core.best_video(url, cookie, attempts, 1.5)
+                            note, pick, attempt = core.best_video(url, cookie, attempts, 1.5, max_width)
                             if pick.get('fallback'):
                                 self.emit(f"第 {attempt} 次未等到源画质，已采用当前最高可用档：{pick['label']}")
                             else:
@@ -196,7 +200,8 @@ class Api:
                             name = core.safe_name(title)
                             dest = out / f"{name}_{note.get('noteId')}_{pick['width']}x{pick['height']}.mp4"
                             size = core.save(pick['url'], dest, pick['size'], report)
-                            download_log.record('小红书', title, dest.name, core.human(size), '成功', pick['label'])
+                            label = f"{XHS_QUALITY_LABEL.get(quality, '最高画质')} · {pick['label']}"
+                            download_log.record('小红书', title, dest.name, core.human(size), '成功', label)
                     except Exception as error:
                         self.emit(f'失败：{url} -> {error}')
                         download_log.record('小红书', url, '', '', '失败', str(error)[:120])

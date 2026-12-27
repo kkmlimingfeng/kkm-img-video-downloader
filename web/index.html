@@ -50,6 +50,14 @@
             <span class="muted">重试次数</span>
             <input id="xhs-attempts" class="input tiny" type="number" value="15" min="1" max="60">
           </div>
+          <div class="row options">
+            <span class="muted">画质偏好</span>
+            <select id="xhs-quality" class="input select">
+              <option value="0">最高画质（自动匹配源视频，含 4K / 2K）</option>
+              <option value="1">1080P（更省空间）</option>
+              <option value="2">720P（最小体积）</option>
+            </select>
+          </div>
           <div class="row options index-row">
             <div class="index-grid" id="xhs-index-grid"></div>
           </div>
