@@ -101,17 +101,34 @@ def target_width(note):
     return min(2160, source_width or 2160)
 
 
+def is_top_quality(note, pick):
+    if not pick or not pick.get('url'):
+        return False
+    if pick['width'] == 0:
+        return True
+    return pick['width'] >= target_width(note) * 0.95
+
+
 def best_video(url, cookie, attempts, delay):
     last_error = None
     blocked = False
+    best_seen = None
     for attempt in range(1, attempts + 1):
         try:
             note = parse_note(url, cookie)
             if not note:
                 raise RuntimeError('作品不存在或需要重新复制分享链接')
             pick = pick_video(note)
-            if pick and (pick['width'] == 0 or pick['width'] >= target_width(note)):
-                return note, pick, attempt
+            if pick and pick.get('url'):
+                if best_seen is None or (pick['width'], pick['size'] or 0) > (best_seen['width'], best_seen['size'] or 0):
+                    best_seen = pick
+                if is_top_quality(note, pick):
+                    return note, pick, attempt
+                if attempt >= max(3, attempts // 2):
+                    fallback = dict(pick)
+                    fallback['label'] = f"{pick['label']}（当前最高可用档，源画质未返回）"
+                    fallback['fallback'] = True
+                    return note, fallback, attempt
         except Exception as error:
             last_error = error
             if '461' in str(error) or '412' in str(error) or 'Too Many' in str(error):
@@ -120,7 +137,8 @@ def best_video(url, cookie, attempts, delay):
             time.sleep(10)
         else:
             time.sleep(delay)
-    raise RuntimeError(f'重试 {attempts} 次仍未拿到最高画质：{last_error}')
+    detail = last_error or '平台未返回高清流，已重试多次'
+    raise RuntimeError(f'重试 {attempts} 次仍未拿到可用视频：{detail}')
 
 
 def safe_name(text):

@@ -161,14 +161,17 @@ class Api:
                         note = None
                         if cached and time.time() - cached[0] < 300:
                             cached_pick = core.pick_video(cached[1])
-                            if not cached_pick or not cached_pick.get('url'):
+                            if not cached_pick or not cached_pick.get('url') or core.is_top_quality(cached[1], cached_pick):
                                 note = cached[1]
                         if note is not None:
                             pick = core.pick_video(note) or {'url': None, 'width': 0, 'height': 0, 'label': '图文笔记'}
                             self.emit('复用预览结果，不重复请求页面')
                         else:
                             note, pick, attempt = core.best_video(url, cookie, attempts, 1.5)
-                            self.emit(f"第 {attempt} 次命中最高画质")
+                            if pick.get('fallback'):
+                                self.emit(f"第 {attempt} 次未等到源画质，已采用当前最高可用档：{pick['label']}")
+                            else:
+                                self.emit(f"第 {attempt} 次命中最高画质")
                         title = note.get('title') or note.get('noteId') or 'xhs'
                         self.emit(f"【{title}】{pick['label']}")
                         report = lambda pct, detail: self.progress('xhs', pct, detail)
